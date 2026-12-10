@@ -2,9 +2,17 @@
    pre-emit critique: P4 H4 E5 S5 R5 V4
    audience: 发出前要换格式或压小 · use: 拖入文件并下载 · tone: austere / utilitarian */
 
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/convert/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --font-display: "Geist Sans", "Segoe UI", sans-serif;
-  --font-body: "Geist Sans", "Segoe UI", sans-serif;
+  --font-display: "Geist Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Geist Sans", "Segoe UI", system-ui, sans-serif;
 
   --color-paper: oklch(18% 0 0);
   --color-paper-2: oklch(12% 0 0);

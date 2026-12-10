@@ -1,0 +1,13 @@
+# Vite base=/convert/：产物在 dist 根目录
+# 静态资源：去掉 /convert 前缀；SPA 路由回落 index.html
+
+/convert/assets/*  /assets/:splat  200
+/convert/ffmpeg/*  /ffmpeg/:splat  200
+/convert/fonts/*   /fonts/:splat   200
+/convert/favicon.svg  /favicon.svg  200
+
+/convert   /index.html  200
+/convert/  /index.html  200
+/convert/* /index.html  200
+
+/*  /index.html  200
