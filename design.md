@@ -10,29 +10,30 @@ modern-minimal
 - Marketing pages: n/a (`/` redirects into the workbench)
 
 ## Theme
-Monochrome dark (black / white / grey only — zero chroma)
+Monochrome light (black / white / grey only — zero chroma)
 
-- `--color-paper`   oklch(18% 0 0)
-- `--color-paper-2` oklch(12% 0 0)
-- `--color-ink`     oklch(98% 0 0)
-- `--color-ink-2`   oklch(84% 0 0)
-- `--color-muted`   oklch(62% 0 0)
-- `--color-rule`    oklch(30% 0 0)
-- `--color-panel`   oklch(20% 0 0)
-- `--color-accent`  oklch(98% 0 0)
-- `--color-accent-strong` oklch(92% 0 0)
-- `--color-accent-soft` oklch(98% 0 0 / 0.1)
-- `--color-accent-ink` oklch(10% 0 0)
-- `--color-error`   oklch(88% 0 0)
-- `--color-focus`   oklch(98% 0 0)
-- `--color-motif`   oklch(98% 0 0 / 0.12)
+- `--color-paper`   oklch(97% 0 0)
+- `--color-paper-2` oklch(93% 0 0)
+- `--color-ink`     oklch(16% 0 0)
+- `--color-ink-2`   oklch(34% 0 0)
+- `--color-muted`   oklch(48% 0 0)
+- `--color-rule`    oklch(86% 0 0)
+- `--color-panel`   oklch(99% 0 0)
+- `--color-panel-2` oklch(95% 0 0)
+- `--color-accent`  oklch(18% 0 0)
+- `--color-accent-strong` oklch(10% 0 0)
+- `--color-accent-soft` oklch(18% 0 0 / 0.07)
+- `--color-accent-ink` oklch(98% 0 0)
+- `--color-error`   oklch(32% 0 0)
+- `--color-focus`   oklch(18% 0 0)
+- `--color-motif`   oklch(16% 0 0 / 0.1)
 
 ## Typography
 - Display + body: Geist Sans (single family), weight 400–650, roman only
 
 ## Icons
 - Stroke UI icons on tabs, drop zone, legends, actions, queue status
-- Background: tiled motif + large floating convert icons in white at low opacity
+- Background: tiled motif + large floating convert icons in charcoal at low opacity
 
 ## Spacing
 8-pt scale: 8 / 16 / 24 / 40
@@ -41,10 +42,10 @@ Monochrome dark (black / white / grey only — zero chroma)
 999px pills for CTA / switch / nav · 14px panels · 12px drop zone
 
 ## Motion
-Soft fade+rise on enter. Hover: white wash. Gate behind `prefers-reduced-motion`.
+Soft fade+rise on enter. Hover: soft ink wash. Gate behind `prefers-reduced-motion`.
 
 ## CTA voice
-Solid white pill on dark ground. Secondary: outlined grey pill.
+Solid black pill on light ground. Secondary: outlined grey pill.
 
 ## Nav / footer
 - Nav: N5 floating pill

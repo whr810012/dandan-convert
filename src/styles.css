@@ -1,4 +1,4 @@
-/* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: monochrome (dark B/W) · enrichment: none · nav: N5 · footer: none
+/* Hallmark · genre: modern-minimal · macrostructure: Workbench · theme: monochrome (light B/W) · enrichment: none · nav: N5 · footer: none
    pre-emit critique: P4 H4 E5 S5 R5 V4
    audience: 发出前要换格式或压小 · use: 拖入文件并下载 · tone: austere / utilitarian */
 
@@ -14,21 +14,21 @@
   --font-display: "Geist Sans", "Segoe UI", system-ui, sans-serif;
   --font-body: "Geist Sans", "Segoe UI", system-ui, sans-serif;
 
-  --color-paper: oklch(18% 0 0);
-  --color-paper-2: oklch(12% 0 0);
-  --color-ink: oklch(98% 0 0);
-  --color-ink-2: oklch(84% 0 0);
-  --color-muted: oklch(62% 0 0);
-  --color-rule: oklch(30% 0 0);
-  --color-panel: oklch(20% 0 0);
-  --color-panel-2: oklch(24% 0 0);
-  --color-accent: oklch(98% 0 0);
-  --color-accent-strong: oklch(92% 0 0);
-  --color-accent-soft: oklch(98% 0 0 / 0.1);
-  --color-accent-ink: oklch(10% 0 0);
-  --color-error: oklch(88% 0 0);
-  --color-focus: oklch(98% 0 0);
-  --color-motif: oklch(98% 0 0 / 0.12);
+  --color-paper: oklch(97% 0 0);
+  --color-paper-2: oklch(93% 0 0);
+  --color-ink: oklch(16% 0 0);
+  --color-ink-2: oklch(34% 0 0);
+  --color-muted: oklch(48% 0 0);
+  --color-rule: oklch(86% 0 0);
+  --color-panel: oklch(99% 0 0);
+  --color-panel-2: oklch(95% 0 0);
+  --color-accent: oklch(18% 0 0);
+  --color-accent-strong: oklch(10% 0 0);
+  --color-accent-soft: oklch(18% 0 0 / 0.07);
+  --color-accent-ink: oklch(98% 0 0);
+  --color-error: oklch(32% 0 0);
+  --color-focus: oklch(18% 0 0);
+  --color-motif: oklch(16% 0 0 / 0.1);
 
   --space-1: 8px;
   --space-2: 16px;
@@ -81,16 +81,16 @@ h1, h2, h3 {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(900px 460px at 8% -8%, oklch(40% 0 0 / 0.35), transparent 58%),
-    radial-gradient(720px 400px at 100% 0%, oklch(32% 0 0 / 0.3), transparent 55%),
-    radial-gradient(600px 500px at 70% 100%, oklch(28% 0 0 / 0.28), transparent 50%),
-    linear-gradient(165deg, var(--color-paper), var(--color-paper-2) 55%, oklch(8% 0 0));
+    radial-gradient(900px 460px at 8% -8%, oklch(100% 0 0 / 0.9), transparent 58%),
+    radial-gradient(720px 400px at 100% 0%, oklch(90% 0 0 / 0.55), transparent 55%),
+    radial-gradient(600px 500px at 70% 100%, oklch(88% 0 0 / 0.5), transparent 50%),
+    linear-gradient(165deg, var(--color-paper), var(--color-paper-2) 55%, oklch(90% 0 0));
 }
 .bg__tile {
   position: absolute;
   inset: 0;
-  opacity: 0.6;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'%3E%3Cg stroke='%23ffffff' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' opacity='0.22'%3E%3Crect x='18' y='20' width='22' height='16' rx='2'/%3E%3Ccircle cx='24' cy='26' r='1.6'/%3E%3Cpath d='m40 32-5-4-7 6'/%3E%3Crect x='98' y='28' width='16' height='14' rx='2'/%3E%3Cpath d='m114 33 8-4v12l-8-4z'/%3E%3Cpath d='M28 98v-12l12-2v12'/%3E%3Ccircle cx='26' cy='100' r='2.4'/%3E%3Ccircle cx='38' cy='98' r='2.4'/%3E%3Cpath d='M112 92H98a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11z'/%3E%3Cpath d='M110 92v6h6'/%3E%3Cpath d='M52 58h14l-3-3'/%3E%3Cpath d='M66 72H52l3 3'/%3E%3Cpath d='M64 58v5H54v8'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'%3E%3Cg stroke='%23111111' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'%3E%3Crect x='18' y='20' width='22' height='16' rx='2'/%3E%3Ccircle cx='24' cy='26' r='1.6'/%3E%3Cpath d='m40 32-5-4-7 6'/%3E%3Crect x='98' y='28' width='16' height='14' rx='2'/%3E%3Cpath d='m114 33 8-4v12l-8-4z'/%3E%3Cpath d='M28 98v-12l12-2v12'/%3E%3Ccircle cx='26' cy='100' r='2.4'/%3E%3Ccircle cx='38' cy='98' r='2.4'/%3E%3Cpath d='M112 92H98a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11z'/%3E%3Cpath d='M110 92v6h6'/%3E%3Cpath d='M52 58h14l-3-3'/%3E%3Cpath d='M66 72H52l3 3'/%3E%3Cpath d='M64 58v5H54v8'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 160px 160px;
   mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 85%);
 }
@@ -99,14 +99,14 @@ h1, h2, h3 {
   width: 72px;
   height: 72px;
   color: var(--color-motif);
-  filter: drop-shadow(0 0 24px oklch(100% 0 0 / 0.08));
+  filter: drop-shadow(0 8px 20px oklch(0% 0 0 / 0.06));
 }
 .bg__float--a { top: 12%; left: 6%; width: 88px; height: 88px; transform: rotate(-12deg); }
-.bg__float--b { top: 18%; right: 8%; width: 78px; height: 78px; transform: rotate(14deg); color: oklch(100% 0 0 / 0.1); }
+.bg__float--b { top: 18%; right: 8%; width: 78px; height: 78px; transform: rotate(14deg); color: oklch(16% 0 0 / 0.09); }
 .bg__float--c { bottom: 22%; left: 10%; width: 70px; height: 70px; transform: rotate(8deg); }
-.bg__float--d { bottom: 14%; right: 12%; width: 82px; height: 82px; transform: rotate(-8deg); color: oklch(100% 0 0 / 0.11); }
+.bg__float--d { bottom: 14%; right: 12%; width: 82px; height: 82px; transform: rotate(-8deg); color: oklch(16% 0 0 / 0.1); }
 .bg__float--e { top: 48%; left: 3%; width: 64px; height: 64px; transform: rotate(18deg); }
-.bg__float--f { top: 58%; right: 4%; width: 68px; height: 68px; transform: rotate(-16deg); color: oklch(100% 0 0 / 0.09); }
+.bg__float--f { top: 58%; right: 4%; width: 68px; height: 68px; transform: rotate(-16deg); color: oklch(16% 0 0 / 0.08); }
 
 .page > :not(.bg) {
   position: relative;
@@ -132,7 +132,7 @@ h1, h2, h3 {
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--color-panel) 88%, transparent);
   backdrop-filter: blur(14px);
-  box-shadow: 0 10px 32px oklch(0% 0 0 / 0.45);
+  box-shadow: 0 10px 32px oklch(0% 0 0 / 0.08);
 }
 .word {
   display: inline-flex;
@@ -249,7 +249,7 @@ button:focus-visible,
 .switch button[aria-selected="true"] {
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: 0 6px 18px oklch(100% 0 0 / 0.12);
+  box-shadow: 0 6px 18px oklch(0% 0 0 / 0.1);
 }
 .switch button:active { transform: translateY(1px); }
 
@@ -261,7 +261,7 @@ button:focus-visible,
   border-radius: var(--radius-panel);
   background: color-mix(in oklab, var(--color-panel) 94%, transparent);
   backdrop-filter: blur(10px);
-  box-shadow: 0 18px 48px oklch(0% 0 0 / 0.4);
+  box-shadow: 0 18px 48px oklch(0% 0 0 / 0.08);
 }
 
 .drop {
@@ -274,7 +274,7 @@ button:focus-visible,
   border: 1.5px dashed color-mix(in oklab, var(--color-accent) 45%, var(--color-rule));
   border-radius: var(--radius);
   background:
-    linear-gradient(180deg, oklch(24% 0 0 / 0.75), oklch(18% 0 0 / 0.55));
+    linear-gradient(180deg, oklch(100% 0 0 / 0.92), oklch(96% 0 0 / 0.78));
   text-align: center;
   cursor: pointer;
   transition:
@@ -553,12 +553,12 @@ legend {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 8px 24px oklch(100% 0 0 / 0.14);
+  box-shadow: 0 8px 24px oklch(0% 0 0 / 0.16);
   transition: transform 120ms ease, opacity 120ms ease, background 120ms ease, box-shadow 120ms ease;
 }
 .primary:hover:not(:disabled) {
   background: var(--color-accent-strong);
-  box-shadow: 0 10px 28px oklch(100% 0 0 / 0.18);
+  box-shadow: 0 10px 28px oklch(0% 0 0 / 0.2);
 }
 .primary:active:not(:disabled) { transform: translateY(1px); }
 .primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
