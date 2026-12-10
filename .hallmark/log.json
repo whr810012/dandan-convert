@@ -1,0 +1,31 @@
+[
+  {
+    "date": "2026-12-10",
+    "macrostructure": "Workbench",
+    "theme": "custom",
+    "theme_axes": "dark / grotesk-sans / neutral",
+    "vibe": "black white austere convert",
+    "enrichment": "none",
+    "nav": "N5",
+    "footer": "none",
+    "brief": "Monochrome dark B/W convert workbench with icon motif"
+  },
+  {
+    "date": "2026-12-10",
+    "macrostructure": "Workbench",
+    "theme": "Coral",
+    "enrichment": "none",
+    "nav": "N5",
+    "footer": "none",
+    "brief": "Coral redesign of convert workbench — warm grey + coral pills"
+  },
+  {
+    "date": "2026-12-10",
+    "macrostructure": "Workbench",
+    "theme": "Cobalt",
+    "enrichment": "none",
+    "nav": "N-wordmark-tag",
+    "footer": "none",
+    "brief": "Redesign convert workbench as Cobalt local file tool"
+  }
+]

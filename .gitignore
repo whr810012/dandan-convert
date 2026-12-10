@@ -1,0 +1,6 @@
+node_modules
+dist
+public/ffmpeg
+tmp
+*.tsbuildinfo
+.DS_Store
