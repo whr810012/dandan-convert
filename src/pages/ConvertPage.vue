@@ -67,14 +67,14 @@ let ignoreSettingsWatch = false
 let packUrl = ''
 
 const kindHint = computed(() => {
-  if (kind.value === 'image') return '转成 JPG、PNG、WebP 或 SVG，也支持 SVG 转位图。'
+  if (kind.value === 'image') return '转成 JPG、PNG、WebP 或 SVG；支持 iPhone HEIC，也支持 SVG 转位图。'
   if (kind.value === 'video') return '转成 MP4 或 GIF，也可以把现成视频、GIF 压小。'
   if (kind.value === 'audio') return '转成 MP3，也可以把现成音频压小。'
   return 'PDF 导出为页面图片，或把多张图合成一份 PDF。'
 })
 
 const dropHint = computed(() => {
-  if (kind.value === 'image') return '支持 JPG、PNG、WebP、BMP、SVG'
+  if (kind.value === 'image') return '支持 JPG、PNG、WebP、BMP、SVG、HEIC'
   if (kind.value === 'video') return 'MP4、MOV、WebM、GIF 等'
   if (kind.value === 'audio') return 'WAV、M4A、FLAC 等，输出更小的 MP3'
   return 'PDF，或 JPG / PNG 等图片'

@@ -40,7 +40,8 @@ export const PDF_IMAGE_FORMAT_LABEL: Record<PdfImageFormat, string> = {
   png: 'PNG',
 }
 
-const IMAGE_EXT = /\.(jpe?g|png|webp|bmp|svg)$/i
+const IMAGE_EXT = /\.(jpe?g|png|webp|bmp|svg|hei[cf])$/i
+const HEIC_MIME = /^(image\/heic|image\/heif|image\/heic-sequence|image\/heif-sequence)$/i
 const VIDEO_EXT = /\.(mp4|webm|mov|mkv|m4v|avi|flv|wmv|3gp|gif)$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$/i
 
@@ -61,7 +62,12 @@ export function acceptsKind(kind: ConvertKind, file: File): boolean {
   const name = file.name
   if (kind === 'image') {
     if (isGifFile(file)) return false
-    return file.type.startsWith('image/') || file.type === 'image/svg+xml' || IMAGE_EXT.test(name)
+    return (
+      file.type.startsWith('image/') ||
+      file.type === 'image/svg+xml' ||
+      HEIC_MIME.test(file.type) ||
+      IMAGE_EXT.test(name)
+    )
   }
   if (kind === 'video') {
     return file.type.startsWith('video/') || isGifFile(file) || VIDEO_EXT.test(name)
@@ -74,7 +80,7 @@ export function acceptsKind(kind: ConvertKind, file: File): boolean {
 
 export function acceptAttr(kind: ConvertKind): string {
   if (kind === 'image') {
-    return 'image/jpeg,image/png,image/webp,image/bmp,image/svg+xml,.jpg,.jpeg,.png,.webp,.bmp,.svg'
+    return 'image/jpeg,image/png,image/webp,image/bmp,image/svg+xml,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.bmp,.svg,.heic,.heif'
   }
   if (kind === 'video') return 'video/*,image/gif,.mp4,.webm,.mov,.mkv,.avi,.flv,.wmv,.3gp,.gif'
   if (kind === 'audio') return 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.wma'

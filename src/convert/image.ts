@@ -1,4 +1,5 @@
 import ImageTracer from 'imagetracerjs'
+import { heicAsRasterFile, isHeicFile } from './heic'
 import type { ImageFormat, Tier } from './kinds'
 
 const IMAGE_TIER: Record<Tier, { quality: number; maxEdge: number }> = {
@@ -68,6 +69,11 @@ async function loadHtmlImage(url: string): Promise<HTMLImageElement> {
 }
 
 async function rasterizeFile(file: File, maxEdge: number): Promise<HTMLCanvasElement> {
+  if (isHeicFile(file)) {
+    const raster = await heicAsRasterFile(file)
+    return rasterizeFile(raster, maxEdge)
+  }
+
   if (isSvgFile(file)) {
     const raw = await file.text()
     const natural = parseSvgSize(raw)
@@ -153,8 +159,9 @@ export async function convertImage(file: File, format: ImageFormat, tier: Tier):
     return new Blob([await file.text()], { type: 'image/svg+xml' })
   }
 
+  const source = isHeicFile(file) ? await heicAsRasterFile(file) : file
   const maxEdge = format === 'svg' ? SVG_TRACE_TIER[tier].maxEdge : IMAGE_TIER[tier].maxEdge
-  const canvas = await rasterizeFile(file, maxEdge)
+  const canvas = await rasterizeFile(source, maxEdge)
 
   if (format === 'svg') return canvasToSvg(canvas, tier)
   return canvasToRasterBlob(canvas, format, tier)

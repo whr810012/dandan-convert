@@ -78,3 +78,4 @@
 - v1 原稿：`2026-12-09-file-convert-design.md`（含已过时的介绍页描述，以本文为准）
 - 实现计划：`2026-12-10-convert-next-features.md`
 - 多结果 ZIP：`2026-12-11-convert-zip-design.md`
+- HEIC/HEIF 输入：`2026-12-11-convert-heic-design.md`

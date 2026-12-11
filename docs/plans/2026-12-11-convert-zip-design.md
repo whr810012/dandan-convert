@@ -36,3 +36,4 @@
 ## 相关文档
 
 - 上一期能力：`2026-12-10-convert-next-design.md`（Hub 已挂载；zip 从「不做」拆到本期）
+- 下一期 HEIC 输入：`2026-12-11-convert-heic-design.md`
