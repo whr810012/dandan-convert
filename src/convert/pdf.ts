@@ -42,25 +42,71 @@ export function isPdfFile(file: File): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
 }
 
-export async function renderPdfToImages(
-  file: File,
-  format: PdfImageFormat,
-  tier: Tier,
-  onPage?: (page: number, total: number) => void,
-): Promise<Blob[]> {
+export interface PdfPageRange {
+  fromPage?: number
+  toPage?: number
+}
+
+export interface PdfRenderedPage {
+  page: number
+  blob: Blob
+}
+
+/** Resolve and validate a 1-based inclusive page range. */
+export function resolvePdfPageRange(
+  total: number,
+  fromPage?: number,
+  toPage?: number,
+): { from: number; to: number } {
+  if (!Number.isFinite(total) || total < 1) {
+    throw new Error('这个 PDF 没有页面')
+  }
+  const from = fromPage == null ? 1 : Math.trunc(fromPage)
+  const to = toPage == null ? Math.min(total, MAX_PDF_PAGES) : Math.trunc(toPage)
+  if (from < 1 || to < 1) throw new Error('页码从 1 开始')
+  if (from > total || to > total) throw new Error(`页码不能超过 ${total}`)
+  if (from > to) throw new Error('起始页不能大于结束页')
+  const span = to - from + 1
+  if (span > MAX_PDF_PAGES) {
+    throw new Error(`一次最多导出 ${MAX_PDF_PAGES} 页，请缩小范围`)
+  }
+  return { from, to }
+}
+
+export async function getPdfPageCount(file: File): Promise<number> {
   ensurePdfWorker()
   const data = new Uint8Array(await file.arrayBuffer())
   const pdf = await getDocument({ data }).promise
   try {
     const total = pdf.numPages
     if (total < 1) throw new Error('这个 PDF 没有页面')
-    if (total > MAX_PDF_PAGES) throw new Error(`一次最多 ${MAX_PDF_PAGES} 页`)
+    return total
+  } finally {
+    await pdf.cleanup()
+  }
+}
+
+export async function renderPdfToImages(
+  file: File,
+  format: PdfImageFormat,
+  tier: Tier,
+  options?: PdfPageRange & {
+    onPage?: (done: number, span: number) => void
+  },
+): Promise<PdfRenderedPage[]> {
+  ensurePdfWorker()
+  const data = new Uint8Array(await file.arrayBuffer())
+  const pdf = await getDocument({ data }).promise
+  try {
+    const total = pdf.numPages
+    const { from, to } = resolvePdfPageRange(total, options?.fromPage, options?.toPage)
+    const span = to - from + 1
 
     const maxEdge = PDF_TIER_EDGE[tier]
     const mime = format === 'png' ? 'image/png' : 'image/jpeg'
-    const blobs: Blob[] = []
+    const pages: PdfRenderedPage[] = []
 
-    for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+    for (let pageNumber = from; pageNumber <= to; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber)
       const base = page.getViewport({ scale: 1 })
       const scale = maxEdge / Math.max(base.width, base.height)
@@ -77,11 +123,11 @@ export async function renderPdfToImages(
         canvas.toBlob(resolve, mime, format === 'png' ? undefined : JPEG_QUALITY[tier])
       })
       if (!blob) throw new Error('浏览器无法导出页面图片')
-      blobs.push(blob)
-      onPage?.(pageNumber, total)
+      pages.push({ page: pageNumber, blob })
+      options?.onPage?.(pages.length, span)
     }
 
-    return blobs
+    return pages
   } finally {
     await pdf.cleanup()
   }

@@ -25,7 +25,15 @@ import {
   type VideoFormat,
 } from '../convert/kinds'
 import { convertToGif, convertToMp3, convertToMp4 } from '../convert/media'
-import { imagesToPdf, isPdfFile, pageOutputName, renderPdfToImages } from '../convert/pdf'
+import {
+  getPdfPageCount,
+  imagesToPdf,
+  isPdfFile,
+  MAX_PDF_PAGES,
+  pageOutputName,
+  renderPdfToImages,
+  resolvePdfPageRange,
+} from '../convert/pdf'
 import { buildZip, zipDownloadName } from '../convert/zip'
 
 type ItemStatus = 'ready' | 'working' | 'done' | 'error'
@@ -53,6 +61,10 @@ const tier = ref<Tier>('standard')
 const imageFormat = ref<ImageFormat>('jpeg')
 const videoFormat = ref<VideoFormat>('mp4')
 const pdfImageFormat = ref<PdfImageFormat>('jpeg')
+const pdfPageFrom = ref(1)
+const pdfPageTo = ref(MAX_PDF_PAGES)
+const pdfPageTotal = ref(0)
+const pdfPageLoading = ref(false)
 const muteVideo = ref(false)
 const skipped = ref(0)
 const engineReady = ref(isFfmpegReady())
@@ -65,6 +77,7 @@ const dragOver = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 let ignoreSettingsWatch = false
 let packUrl = ''
+let pdfRangeProbeToken = 0
 
 const kindHint = computed(() => {
   if (kind.value === 'image') return '转成 JPG、PNG、WebP 或 SVG；支持 iPhone HEIC，也支持 SVG 转位图。'
@@ -101,6 +114,28 @@ const doneItems = computed(() =>
 )
 const canPackZip = computed(() => doneItems.value.length >= 2 && !running.value)
 
+const pdfRangeError = computed(() => {
+  if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return ''
+  if (pdfPageLoading.value) return ''
+  if (pdfPageTotal.value < 1) return ''
+  try {
+    resolvePdfPageRange(pdfPageTotal.value, pdfPageFrom.value, pdfPageTo.value)
+    return ''
+  } catch (error) {
+    return error instanceof Error ? error.message : '页码范围无效'
+  }
+})
+
+const pdfRangeHint = computed(() => {
+  if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return ''
+  if (pdfPageLoading.value) return '正在读取页数…'
+  if (pdfPageTotal.value < 1) return ''
+  if (pdfPageTotal.value > MAX_PDF_PAGES) {
+    return `共 ${pdfPageTotal.value} 页 · 一次最多 ${MAX_PDF_PAGES} 页，请先选范围`
+  }
+  return `共 ${pdfPageTotal.value} 页`
+})
+
 const primaryLabel = computed(() => {
   if (running.value) return '正在转换…'
   if (engineLoading.value) return '正在准备…'
@@ -115,6 +150,9 @@ const primaryDisabled = computed(() => {
   if (running.value || engineLoading.value) return true
   if (needsEngine.value && !engineReady.value) return false
   if (kind.value === 'pdf' && pdfMode.value === 'mixed') return true
+  if (kind.value === 'pdf' && pdfMode.value === 'to-images') {
+    if (pdfPageLoading.value || pdfRangeError.value) return true
+  }
   if (items.value.length === 0) return true
   return false
 })
@@ -144,6 +182,13 @@ function revokePackUrl() {
   }
 }
 
+function resetPdfRange(total = 0) {
+  pdfPageTotal.value = total
+  pdfPageFrom.value = 1
+  pdfPageTo.value = total > 0 ? Math.min(total, MAX_PDF_PAGES) : MAX_PDF_PAGES
+  pdfPageLoading.value = false
+}
+
 function resetQueue() {
   for (const item of items.value) revokeItem(item)
   items.value = []
@@ -151,6 +196,46 @@ function resetQueue() {
   engineError.value = ''
   packError.value = ''
   revokePackUrl()
+  resetPdfRange()
+}
+
+async function refreshPdfPageInfo() {
+  if (kind.value !== 'pdf') return
+  const source = items.value.find((item) => isPdfFile(item.file) && !item.originPdf)
+  if (!source) {
+    resetPdfRange()
+    return
+  }
+  const token = ++pdfRangeProbeToken
+  pdfPageLoading.value = true
+  try {
+    const total = await getPdfPageCount(source.file)
+    if (token !== pdfRangeProbeToken) return
+    const keepRange =
+      pdfPageTotal.value === total &&
+      pdfPageFrom.value >= 1 &&
+      pdfPageTo.value >= pdfPageFrom.value &&
+      pdfPageTo.value <= total
+    pdfPageTotal.value = total
+    if (!keepRange) {
+      ignoreSettingsWatch = true
+      pdfPageFrom.value = 1
+      pdfPageTo.value = Math.min(total, MAX_PDF_PAGES)
+      void nextTick(() => {
+        ignoreSettingsWatch = false
+      })
+    }
+  } catch (error) {
+    if (token !== pdfRangeProbeToken) return
+    ignoreSettingsWatch = true
+    resetPdfRange()
+    engineError.value = error instanceof Error ? error.message : '无法读取 PDF 页数'
+    void nextTick(() => {
+      ignoreSettingsWatch = false
+    })
+  } finally {
+    if (token === pdfRangeProbeToken) pdfPageLoading.value = false
+  }
 }
 
 async function packDoneResults() {
@@ -205,6 +290,7 @@ function prepareForAnotherRun() {
   if (sawExpand) {
     for (const item of items.value) revokeItem(item)
     items.value = [...expandedOrigins.values()].map((file) => makeItem(file))
+    void refreshPdfPageInfo()
     return
   }
 
@@ -238,6 +324,13 @@ watch([tier, imageFormat, videoFormat, pdfImageFormat, muteVideo], () => {
   prepareForAnotherRun()
 })
 
+watch([pdfPageFrom, pdfPageTo], () => {
+  if (ignoreSettingsWatch || running.value || items.value.length === 0) return
+  if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return
+  if (!items.value.some((item) => item.status === 'done' || item.originPdf)) return
+  prepareForAnotherRun()
+})
+
 onBeforeUnmount(resetQueue)
 
 function addFiles(list: FileList | File[]) {
@@ -253,6 +346,9 @@ function addFiles(list: FileList | File[]) {
   }
   skipped.value = skip
   items.value = [...items.value, ...accepted]
+  if (kind.value === 'pdf' && accepted.some((item) => isPdfFile(item.file))) {
+    void refreshPdfPageInfo()
+  }
 }
 
 function onInput(event: Event) {
@@ -270,6 +366,7 @@ function removeItem(id: string) {
   const item = items.value.find((entry) => entry.id === id)
   if (item) revokeItem(item)
   items.value = items.value.filter((entry) => entry.id !== id)
+  if (kind.value === 'pdf') void refreshPdfPageInfo()
 }
 
 function clearAll() {
@@ -389,14 +486,20 @@ async function mergeImagesToPdf() {
 async function expandPdfToImages(item: QueueItem) {
   const extension = pdfImageFormat.value === 'png' ? 'png' : 'jpg'
   const origin = item.file
-  const pages = await renderPdfToImages(origin, pdfImageFormat.value, tier.value, (page, total) => {
-    item.progress = page / total
+  const totalForName = pdfPageTotal.value > 0 ? pdfPageTotal.value : undefined
+  const pages = await renderPdfToImages(origin, pdfImageFormat.value, tier.value, {
+    fromPage: pdfPageFrom.value,
+    toPage: pdfPageTo.value,
+    onPage: (done, span) => {
+      item.progress = done / span
+    },
   })
   const index = items.value.findIndex((entry) => entry.id === item.id)
-  const created: QueueItem[] = pages.map((blob, offset) => {
-    const resultName = pageOutputName(origin.name, offset + 1, pages.length, extension)
+  const docTotal = totalForName ?? Math.max(...pages.map((entry) => entry.page), pages.length)
+  const created: QueueItem[] = pages.map(({ page, blob }) => {
+    const resultName = pageOutputName(origin.name, page, docTotal, extension)
     return {
-      id: `${item.id}-p${offset + 1}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `${item.id}-p${page}-${Math.random().toString(36).slice(2, 6)}`,
       file: new File([blob], resultName, { type: blob.type }),
       status: 'done' as const,
       progress: 1,
@@ -585,6 +688,37 @@ function openPicker() {
                 {{ label }}
               </label>
             </div>
+          </fieldset>
+          <fieldset v-if="kind === 'pdf' && pdfMode === 'to-images'">
+            <legend><UiIcon name="pdf" :size="12" /> 页范围</legend>
+            <div class="page-range">
+              <label>
+                起始
+                <input
+                  v-model.number="pdfPageFrom"
+                  type="number"
+                  min="1"
+                  :max="pdfPageTotal || undefined"
+                  :disabled="pdfPageLoading || running"
+                />
+              </label>
+              <span class="page-range__sep">—</span>
+              <label>
+                结束
+                <input
+                  v-model.number="pdfPageTo"
+                  type="number"
+                  min="1"
+                  :max="pdfPageTotal || undefined"
+                  :disabled="pdfPageLoading || running"
+                />
+              </label>
+            </div>
+            <p v-if="pdfRangeHint" class="controls__hint">{{ pdfRangeHint }}</p>
+            <p v-if="pdfRangeError" class="note">
+              <UiIcon name="alert" :size="14" />
+              {{ pdfRangeError }}
+            </p>
           </fieldset>
         </div>
         <p v-if="kind === 'pdf' && pdfMode === 'mixed'" class="note">

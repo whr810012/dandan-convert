@@ -38,4 +38,5 @@
 ## 相关文档
 
 - 上一期 ZIP：`2026-12-11-convert-zip-design.md`
+- 下一期 PDF 页范围：`2026-12-11-convert-pdf-range-design.md`
 - 能力总览：`2026-12-10-convert-next-design.md`

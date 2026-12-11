@@ -79,3 +79,4 @@
 - 实现计划：`2026-12-10-convert-next-features.md`
 - 多结果 ZIP：`2026-12-11-convert-zip-design.md`
 - HEIC/HEIF 输入：`2026-12-11-convert-heic-design.md`
+- PDF 页范围：`2026-12-11-convert-pdf-range-design.md`
