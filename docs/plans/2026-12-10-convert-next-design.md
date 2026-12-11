@@ -51,12 +51,17 @@
 - 视频 / 音频 / GIF：`ffmpeg.wasm`（开发期本地 core，生产 CDN；同源 worker）
 - PDF：`pdfjs-dist` 渲染页；`pdf-lib` 合图
 
+## 部署与挂载（已完成）
+
+- Cloudflare Pages：`dandan-convert.pages.dev`（`base: /convert/`）
+- 蛋蛋中心产品卡与 Worker 反代：`dandanhub.vip/convert/`
+- 生产 UStat：`dandan-convert` 站点
+
 ## 不做（本期仍不做）
 
 - 上传到服务器
 - 自定义 ffmpeg 参数、剪辑、字幕、裁切
-- 多结果打成 zip
-- 挂蛋蛋中心卡片 / 反代（等有可部署 origin）
+- 多结果打成 zip → **已拆到** `2026-12-11-convert-zip-design.md`
 - 桌面版
 
 ## 验收
@@ -66,8 +71,10 @@
 - [x] PDF→多页图；多图→一 PDF
 - [x] 转换过程无业务上传请求
 - [x] `npm run type-check` 与 `npm test` 通过
+- [x] 挂蛋蛋中心卡片与 `/convert/` 反代
 
 ## 相关文档
 
 - v1 原稿：`2026-12-09-file-convert-design.md`（含已过时的介绍页描述，以本文为准）
 - 实现计划：`2026-12-10-convert-next-features.md`
+- 多结果 ZIP：`2026-12-11-convert-zip-design.md`

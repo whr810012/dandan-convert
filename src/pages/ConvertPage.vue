@@ -26,6 +26,7 @@ import {
 } from '../convert/kinds'
 import { convertToGif, convertToMp3, convertToMp4 } from '../convert/media'
 import { imagesToPdf, isPdfFile, pageOutputName, renderPdfToImages } from '../convert/pdf'
+import { buildZip, zipDownloadName } from '../convert/zip'
 
 type ItemStatus = 'ready' | 'working' | 'done' | 'error'
 type PreviewKind = 'image' | 'video' | 'audio' | 'none'
@@ -58,9 +59,12 @@ const engineReady = ref(isFfmpegReady())
 const engineLoading = ref(false)
 const engineError = ref('')
 const running = ref(false)
+const packing = ref(false)
+const packError = ref('')
 const dragOver = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 let ignoreSettingsWatch = false
+let packUrl = ''
 
 const kindHint = computed(() => {
   if (kind.value === 'image') return '转成 JPG、PNG、WebP 或 SVG，也支持 SVG 转位图。'
@@ -92,6 +96,10 @@ const allDone = computed(
 const hasPending = computed(() =>
   items.value.some((item) => item.status === 'ready' || item.status === 'error'),
 )
+const doneItems = computed(() =>
+  items.value.filter((item) => item.status === 'done' && item.resultUrl),
+)
+const canPackZip = computed(() => doneItems.value.length >= 2 && !running.value)
 
 const primaryLabel = computed(() => {
   if (running.value) return '正在转换…'
@@ -129,11 +137,45 @@ function revokeItem(item: QueueItem) {
   if (item.resultUrl) URL.revokeObjectURL(item.resultUrl)
 }
 
+function revokePackUrl() {
+  if (packUrl) {
+    URL.revokeObjectURL(packUrl)
+    packUrl = ''
+  }
+}
+
 function resetQueue() {
   for (const item of items.value) revokeItem(item)
   items.value = []
   skipped.value = 0
   engineError.value = ''
+  packError.value = ''
+  revokePackUrl()
+}
+
+async function packDoneResults() {
+  if (!canPackZip.value || packing.value) return
+  packError.value = ''
+  packing.value = true
+  revokePackUrl()
+  try {
+    const entries = await Promise.all(
+      doneItems.value.map(async (item) => ({
+        name: item.resultName || item.file.name,
+        blob: await fetch(item.resultUrl).then((response) => response.blob()),
+      })),
+    )
+    const zipBlob = await buildZip(entries)
+    packUrl = URL.createObjectURL(zipBlob)
+    const anchor = document.createElement('a')
+    anchor.href = packUrl
+    anchor.download = zipDownloadName(kind.value)
+    anchor.click()
+  } catch (error) {
+    packError.value = error instanceof Error ? error.message : '打包失败'
+  } finally {
+    packing.value = false
+  }
 }
 
 function clearItemResult(item: QueueItem) {
@@ -620,16 +662,27 @@ function openPicker() {
 
         <div class="actions">
           <p v-if="engineError" class="queue__error">{{ engineError }}</p>
+          <p v-if="packError" class="queue__error">{{ packError }}</p>
           <div class="actions__row">
             <button class="primary" type="button" :disabled="primaryDisabled" @click="onPrimary">
               <UiIcon name="convert" :size="16" />
               {{ primaryLabel }}
             </button>
             <button
+              v-if="canPackZip"
+              class="ghost"
+              type="button"
+              :disabled="packing || running"
+              @click="packDoneResults"
+            >
+              <UiIcon name="download" :size="15" />
+              {{ packing ? '正在打包…' : `打包下载（${doneItems.length}）` }}
+            </button>
+            <button
               v-if="items.length"
               class="ghost"
               type="button"
-              :disabled="running"
+              :disabled="running || packing"
               @click="openPicker"
             >
               <UiIcon name="plus" :size="15" />
@@ -639,7 +692,7 @@ function openPicker() {
               v-if="items.length"
               class="ghost"
               type="button"
-              :disabled="running"
+              :disabled="running || packing"
               @click="clearAll"
             >
               <UiIcon name="trash" :size="15" />
