@@ -34,3 +34,4 @@
 - 能力总览：`2026-12-10-convert-next-design.md`
 - HEIC：`2026-12-11-convert-heic-design.md`
 - ZIP：`2026-12-11-convert-zip-design.md`
+- 发票双拼 A4：`2026-12-11-convert-invoice-nup-design.md`

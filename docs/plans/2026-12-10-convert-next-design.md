@@ -80,3 +80,4 @@
 - 多结果 ZIP：`2026-12-11-convert-zip-design.md`
 - HEIC/HEIF 输入：`2026-12-11-convert-heic-design.md`
 - PDF 页范围：`2026-12-11-convert-pdf-range-design.md`
+- 发票双拼 A4：`2026-12-11-convert-invoice-nup-design.md`

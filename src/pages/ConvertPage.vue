@@ -25,6 +25,7 @@ import {
   type VideoFormat,
 } from '../convert/kinds'
 import { convertToGif, convertToMp3, convertToMp4 } from '../convert/media'
+import { mergeInvoicesToA4 } from '../convert/invoiceNup'
 import {
   getPdfPageCount,
   imagesToPdf,
@@ -35,6 +36,8 @@ import {
   resolvePdfPageRange,
 } from '../convert/pdf'
 import { buildZip, zipDownloadName } from '../convert/zip'
+
+type PdfAction = 'images' | 'invoice-nup'
 
 type ItemStatus = 'ready' | 'working' | 'done' | 'error'
 type PreviewKind = 'image' | 'video' | 'audio' | 'none'
@@ -51,6 +54,7 @@ interface QueueItem {
   previewKind: PreviewKind
   originPdf?: File
   mergedFromImages?: File[]
+  mergedFromPdfs?: File[]
 }
 
 const route = useRoute()
@@ -61,6 +65,7 @@ const tier = ref<Tier>('standard')
 const imageFormat = ref<ImageFormat>('jpeg')
 const videoFormat = ref<VideoFormat>('mp4')
 const pdfImageFormat = ref<PdfImageFormat>('jpeg')
+const pdfAction = ref<PdfAction>('images')
 const pdfPageFrom = ref(1)
 const pdfPageTo = ref(MAX_PDF_PAGES)
 const pdfPageTotal = ref(0)
@@ -83,7 +88,7 @@ const kindHint = computed(() => {
   if (kind.value === 'image') return '转成 JPG、PNG、WebP 或 SVG；支持 iPhone HEIC，也支持 SVG 转位图。'
   if (kind.value === 'video') return '转成 MP4 或 GIF，也可以把现成视频、GIF 压小。'
   if (kind.value === 'audio') return '转成 MP3，也可以把现成音频压小。'
-  return 'PDF 导出为页面图片，或把多张图合成一份 PDF。'
+  return 'PDF 导出为页面图片、发票双拼到 A4，或把多张图合成一份 PDF。'
 })
 
 const dropHint = computed(() => {
@@ -114,8 +119,13 @@ const doneItems = computed(() =>
 )
 const canPackZip = computed(() => doneItems.value.length >= 2 && !running.value)
 
+const pdfSourceCount = computed(
+  () => items.value.filter((item) => isPdfFile(item.file) && !item.originPdf).length,
+)
+
 const pdfRangeError = computed(() => {
   if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return ''
+  if (pdfAction.value === 'invoice-nup' && pdfSourceCount.value !== 1) return ''
   if (pdfPageLoading.value) return ''
   if (pdfPageTotal.value < 1) return ''
   try {
@@ -128,6 +138,9 @@ const pdfRangeError = computed(() => {
 
 const pdfRangeHint = computed(() => {
   if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return ''
+  if (pdfAction.value === 'invoice-nup' && pdfSourceCount.value > 1) {
+    return '多个 PDF 将按顺序整本展开后两两拼页'
+  }
   if (pdfPageLoading.value) return '正在读取页数…'
   if (pdfPageTotal.value < 1) return ''
   if (pdfPageTotal.value > MAX_PDF_PAGES) {
@@ -136,12 +149,21 @@ const pdfRangeHint = computed(() => {
   return `共 ${pdfPageTotal.value} 页`
 })
 
+const showPdfPageRange = computed(() => {
+  if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return false
+  if (pdfAction.value === 'invoice-nup') return pdfSourceCount.value === 1
+  return true
+})
+
 const primaryLabel = computed(() => {
   if (running.value) return '正在转换…'
   if (engineLoading.value) return '正在准备…'
   if (needsEngine.value && !engineReady.value) return '准备转换引擎'
   if (allDone.value) return '再次转换'
   if (kind.value === 'pdf' && pdfMode.value === 'to-pdf') return '合成 PDF'
+  if (kind.value === 'pdf' && pdfMode.value === 'to-images' && pdfAction.value === 'invoice-nup') {
+    return '拼成 A4'
+  }
   if (kind.value === 'pdf' && pdfMode.value === 'to-images') return '导出页面图片'
   return '开始转换'
 })
@@ -274,6 +296,7 @@ function clearItemResult(item: QueueItem) {
   item.status = 'ready'
   item.originPdf = undefined
   item.mergedFromImages = undefined
+  item.mergedFromPdfs = undefined
 }
 
 /** 改体积/格式后，或点「再次转换」时，回到可再转的源文件队列 */
@@ -302,6 +325,15 @@ function prepareForAnotherRun() {
     return
   }
 
+  const mergedPdfs = items.value.find((item) => item.mergedFromPdfs && item.mergedFromPdfs.length > 0)
+  if (mergedPdfs?.mergedFromPdfs) {
+    const sources = mergedPdfs.mergedFromPdfs
+    for (const item of items.value) revokeItem(item)
+    items.value = sources.map((file) => makeItem(file))
+    void refreshPdfPageInfo()
+    return
+  }
+
   for (const item of items.value) {
     if (item.status === 'done' || item.status === 'error') clearItemResult(item)
   }
@@ -313,6 +345,7 @@ watch(kind, () => {
   muteVideo.value = false
   videoFormat.value = 'mp4'
   pdfImageFormat.value = 'jpeg'
+  pdfAction.value = 'images'
   engineReady.value = isFfmpegReady()
   void nextTick(() => {
     ignoreSettingsWatch = false
@@ -324,10 +357,16 @@ watch([tier, imageFormat, videoFormat, pdfImageFormat, muteVideo], () => {
   prepareForAnotherRun()
 })
 
-watch([pdfPageFrom, pdfPageTo], () => {
+watch([pdfPageFrom, pdfPageTo, pdfAction], () => {
   if (ignoreSettingsWatch || running.value || items.value.length === 0) return
   if (kind.value !== 'pdf' || pdfMode.value !== 'to-images') return
-  if (!items.value.some((item) => item.status === 'done' || item.originPdf)) return
+  if (
+    !items.value.some(
+      (item) => item.status === 'done' || item.originPdf || item.mergedFromPdfs,
+    )
+  ) {
+    return
+  }
   prepareForAnotherRun()
 })
 
@@ -483,6 +522,41 @@ async function mergeImagesToPdf() {
   ]
 }
 
+async function mergeInvoicePdfsToA4() {
+  const sources = items.value.filter((item) => isPdfFile(item.file) && !item.originPdf)
+  if (!sources.length) throw new Error('请先选择 PDF 发票')
+  const sourceFiles = sources.map((item) => item.file)
+  for (const item of sources) {
+    item.status = 'working'
+    item.progress = 0
+    item.error = ''
+  }
+  const range =
+    sourceFiles.length === 1
+      ? { fromPage: pdfPageFrom.value, toPage: pdfPageTo.value }
+      : undefined
+  const blob = await mergeInvoicesToA4(sourceFiles, range, (done, total) => {
+    const ratio = done / total
+    for (const item of sources) item.progress = ratio
+  })
+  for (const item of sources) revokeItem(item)
+  const resultName = 'invoices-a4.pdf'
+  items.value = [
+    {
+      id: `invoice-nup-${Date.now()}`,
+      file: new File([blob], resultName, { type: 'application/pdf' }),
+      status: 'done',
+      progress: 1,
+      error: '',
+      resultUrl: URL.createObjectURL(blob),
+      resultName,
+      resultSize: blob.size,
+      previewKind: 'none',
+      mergedFromPdfs: sourceFiles,
+    },
+  ]
+}
+
 async function expandPdfToImages(item: QueueItem) {
   const extension = pdfImageFormat.value === 'png' ? 'png' : 'jpg'
   const origin = item.file
@@ -553,7 +627,11 @@ async function onPrimary() {
     return
   }
   engineError.value = ''
-  if (allDone.value || (!hasPending.value && items.value.some((item) => item.originPdf || item.mergedFromImages))) {
+  if (
+    allDone.value ||
+    (!hasPending.value &&
+      items.value.some((item) => item.originPdf || item.mergedFromImages || item.mergedFromPdfs))
+  ) {
     prepareForAnotherRun()
   }
   running.value = true
@@ -563,6 +641,20 @@ async function onPrimary() {
         await mergeImagesToPdf()
       } catch (error) {
         engineError.value = error instanceof Error ? error.message : '合成 PDF 失败'
+        for (const item of items.value) {
+          if (item.status === 'working') {
+            item.status = 'error'
+            item.error = engineError.value
+          }
+        }
+      }
+      return
+    }
+    if (kind.value === 'pdf' && pdfMode.value === 'to-images' && pdfAction.value === 'invoice-nup') {
+      try {
+        await mergeInvoicePdfsToA4()
+      } catch (error) {
+        engineError.value = error instanceof Error ? error.message : '发票双拼失败'
         for (const item of items.value) {
           if (item.status === 'working') {
             item.status = 'error'
@@ -676,7 +768,27 @@ function openPicker() {
               不要声音
             </label>
           </fieldset>
-          <fieldset v-if="kind === 'pdf' && pdfMode !== 'to-pdf'">
+          <fieldset v-if="kind === 'pdf' && pdfMode === 'to-images'">
+            <legend><UiIcon name="pdf" :size="12" /> 处理方式</legend>
+            <div class="choice">
+              <label :class="{ 'choice__item--on': pdfAction === 'images' }">
+                <input v-model="pdfAction" type="radio" name="pdf-action" value="images" />
+                导出页面图片
+              </label>
+              <label :class="{ 'choice__item--on': pdfAction === 'invoice-nup' }">
+                <input v-model="pdfAction" type="radio" name="pdf-action" value="invoice-nup" />
+                发票双拼 A4
+              </label>
+            </div>
+            <p v-if="pdfAction === 'invoice-nup'" class="controls__hint">
+              {{
+                pdfSourceCount > 1
+                  ? '多个 PDF 将按顺序整本展开后两两拼页'
+                  : '两张一页，上下排布，适合 A5 发票打印到 A4'
+              }}
+            </p>
+          </fieldset>
+          <fieldset v-if="kind === 'pdf' && pdfMode === 'to-images' && pdfAction === 'images'">
             <legend><UiIcon name="image" :size="12" /> 页面图片</legend>
             <div class="choice">
               <label
@@ -689,7 +801,7 @@ function openPicker() {
               </label>
             </div>
           </fieldset>
-          <fieldset v-if="kind === 'pdf' && pdfMode === 'to-images'">
+          <fieldset v-if="showPdfPageRange">
             <legend><UiIcon name="pdf" :size="12" /> 页范围</legend>
             <div class="page-range">
               <label>
